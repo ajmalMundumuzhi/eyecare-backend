@@ -1,0 +1,8 @@
+const Tier=require("../../models/MembershipTier");const User=require("../../models/User");const {createSchema,updateSchema}=require("./membership.validation");
+function error(res,e){const status=e.statusCode||(e.name==="ZodError"||e.name==="ValidationError"?400:e.code===11000?409:500);return res.status(status).json({success:false,message:status===500?"Internal server error":e.message});}
+async function listActive(req,res){try{return res.json({success:true,data:await Tier.find({isActive:true}).sort({priority:-1,name:1}).lean()});}catch(e){return error(res,e);}}
+async function listAll(req,res){try{return res.json({success:true,data:await Tier.find().sort({priority:-1,name:1}).lean()});}catch(e){return error(res,e);}}
+async function create(req,res){try{const data=createSchema.parse(req.body);const tier=await Tier.create(data);return res.status(201).json({success:true,data:tier});}catch(e){return error(res,e);}}
+async function update(req,res){try{const data=updateSchema.parse(req.body);const tier=await Tier.findByIdAndUpdate(req.params.id,data,{new:true,runValidators:true});if(!tier)return res.status(404).json({success:false,message:"Membership tier not found"});return res.json({success:true,data:tier});}catch(e){return error(res,e);}}
+async function remove(req,res){try{const tier=await Tier.findByIdAndUpdate(req.params.id,{isActive:false},{new:true});if(!tier)return res.status(404).json({success:false,message:"Membership tier not found"});return res.json({success:true,data:tier,message:"Tier deactivated"});}catch(e){return error(res,e);}}
+module.exports={listActive,listAll,create,update,remove};
